@@ -1,4 +1,13 @@
-# ResearchLens
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img src="docs/assets/banner-light.svg" width="100%" alt="ResearchLens">
+</picture>
+
+[![CI](https://github.com/yousefsassy/ResearchLens/actions/workflows/ci.yml/badge.svg)](https://github.com/yousefsassy/ResearchLens/actions/workflows/ci.yml)
+
+**[Live demo](#live-demo) · [Key features](#key-features) · [System architecture](#system-architecture) · [Technologies](#technologies) · [Corpus](#corpus) · [Evaluation results](#evaluation-results)**
+
+> **My role:** Team of four. My contribution: PDF extraction, cleaning, chunking and corpus provenance (details below).
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://researchlens-ai-engineering.streamlit.app/)
 
@@ -282,72 +291,12 @@ when the verified runtime artifacts are present:
 .venv/bin/python scripts/smoke_streamlit_cloud.py --report tmp/cloud-smoke.json
 ```
 
-No GitHub Actions workflow is currently checked in; the commands above are the
-manual validation path. Avoid rerunning the full paid benchmark for routine checks.
+GitHub Actions runs the suite on Linux after rebuilding the corpus from the
+checked-in PDFs (see `.github/workflows/ci.yml`). Avoid rerunning the full paid benchmark for routine checks.
 
 ## Streamlit Community Cloud deployment
 
-Standalone request path:
-
-**Browser → Streamlit Cloud → cached ResearchService → existing RAG pipeline → OpenAI → citation validation → answer**
-
-Use repository `yousefsassy/ResearchLens`, branch **`main`** for a new deployment
-(or retain the existing `feature/streamlit-cloud` selection), Python **3.11**, and main file
-**`cloud/streamlit_app.py`**. Its neighboring
-[`cloud/requirements.txt`](cloud/requirements.txt) is the runtime dependency file;
-[`app/requirements.txt`](app/requirements.txt) is only for the HTTP frontend.
-The deployment branch selection is controlled in the Cloud dashboard, not by a
-Git merge. Synchronizing `main` does not switch the existing hosted app's branch.
-
-Configure root-level server secrets using
-[`cloud/secrets.toml.example`](cloud/secrets.toml.example):
-
-| Variable | Purpose |
-|---|---|
-| `OPENAI_API_KEY` | Private provider key, used only on the Streamlit server |
-| `RESEARCHLENS_DEMO_PASSWORD` | Private random attendee passcode, at least 12 characters |
-| `RESEARCHLENS_DEMO_EXPIRES_AT` | Explicit future UTC event end, ISO 8601 |
-| `RESEARCHLENS_CLOUD_MAX_QUESTIONS` | Local admission allowance, default `20`, permitted range 1–100 |
-| `RESEARCHLENS_ARTIFACT_URL` | Actual public HTTPS runtime archive URL |
-| `RESEARCHLENS_ARTIFACT_SHA256` | Trusted SHA256 for that exact archive |
-
-Example with safe placeholders only:
-
-```toml
-OPENAI_API_KEY = "<your-private-provider-key>"
-RESEARCHLENS_DEMO_PASSWORD = "<private-random-passcode>"
-RESEARCHLENS_DEMO_EXPIRES_AT = "<future-UTC-date-and-time>"
-RESEARCHLENS_CLOUD_MAX_QUESTIONS = "20"
-RESEARCHLENS_ARTIFACT_URL = "<public-HTTPS-release-asset-URL>"
-RESEARCHLENS_ARTIFACT_SHA256 = "<trusted-64-character-SHA256>"
-```
-
-The published [`runtime-v1` release](https://github.com/yousefsassy/ResearchLens/releases/tag/runtime-v1)
-provides the [runtime archive](https://github.com/yousefsassy/ResearchLens/releases/download/runtime-v1/researchlens-runtime.tar.gz).
-Its expected SHA256 is:
-
-```text
-2ece5bf14990e4ab0189180161f4d0b031cc5c9b9f45e77caeafafd840650dc2
-```
-
-Startup downloads only when needed, checks the archive hash before extraction,
-validates the manifest/per-file hashes and the existing corpus/index identity,
-then loads the pinned BGE snapshot offline. Shared caching reuses the model/index
-across sessions and reruns. A cold start after disk loss downloads the archive
-again; it does not regenerate embeddings or silently substitute a model.
-
-Code defaults are **3 questions/minute**, **20 feedback submissions/minute** and
-**20 admitted questions** shared across sessions in one process. The event expires
-at the configured UTC end. The local question ledger and feedback can be lost on
-Cloud restart/redeployment; **there is no durable global or dollar spend cap**.
-Keep the audience limited, monitor API billing and share access privately. No
-external API URL or shared HTTP token is required for standalone mode.
-
-Follow the [standalone deployment runbook](docs/streamlit_cloud.md) for artifact
-publication, settings and troubleshooting. Its earlier preparation-time status
-statements predate the now team-confirmed live URL; use the published `runtime-v1`
-asset linked above. The [deployment verification](docs/streamlit_cloud_verification.md)
-records local tests and memory measurements, not a hosted load/quality benchmark.
+The live demo runs the RAG service inside a password-protected Streamlit app with request and budget limits. Setup, secrets, runtime artifacts and verification are documented in [docs/streamlit_cloud.md](docs/streamlit_cloud.md).
 
 ## Project structure
 
